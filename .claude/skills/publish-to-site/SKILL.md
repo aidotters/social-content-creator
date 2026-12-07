@@ -39,6 +39,10 @@ WordPress REST API への投稿（`publish-to-wordpress`）を置き換えるも
 - **公開URL**（`/blog/{type}/{slug}/`）
 - 公開かサイト側下書きか
 
+**コンテンツタイプがカテゴリーになる。** 製品の公開・新機能・使い方の案内なのに `project-intro` になっていたら、
+公開の前に frontmatter の `type` を `product-intro`（サイトでは「プロダクト紹介」）へ直すよう提案する。
+`project-intro`（「プロジェクト紹介」）は作る過程・設計の判断・自動化の取り組みなど開発の話に使う。
+
 ```bash
 uv run python -c "
 import asyncio

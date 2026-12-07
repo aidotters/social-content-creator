@@ -9,6 +9,7 @@ type ContentType = Literal[
     "weekly-ai-news",
     "paper-review",
     "project-intro",
+    "product-intro",
     "tool-tips",
     "market-analysis",
     "ml-practice",

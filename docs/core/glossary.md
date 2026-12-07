@@ -24,7 +24,8 @@
 **使用例**:
 - `weekly-ai-news`: 週刊AIニュースハイライト
 - `paper-review`: 論文解説
-- `project-intro`: GitHubプロジェクト紹介
+- `project-intro`: GitHubプロジェクト紹介・開発の過程や設計の話
+- `product-intro`: 自社プロダクトの公開・新機能・使い方の案内
 - `tool-tips`: ツール・Tips紹介
 - `market-analysis`: AI×株式投資・企業分析
 - `ml-practice`: AI×データ分析・ML開発
