@@ -22,6 +22,7 @@ WordPress REST API への投稿（`publish-to-wordpress`）を置き換えるも
 | `--status` | No | `publish` | `publish` で公開、`draft` でサイト側のビルド対象外 |
 | `--image` | No | 無し | アイキャッチ画像のローカルパス（`/generate-image` の出力）。WebP に変換して記事の隣に置く |
 | `--push` | No | 無効 | commit 後に push する。**push した時点で本番サイトのデプロイが走る** |
+| `--news-products` | No | `aidotters` | お知らせの製品のタグ（`econ` / `chart-atelier` / `hagaki` / `stock-screener-plus` / `aidotters`）。製品の紹介記事ならその製品も足す（例 `econ,aidotters`） |
 
 ## 前提条件
 
@@ -72,13 +73,19 @@ from src.publishers.static_site import StaticSitePublisher
 gen = BlogPostGenerator()
 post = asyncio.run(gen.load_draft(Path('${DRAFT_PATH}')))
 pub = StaticSitePublisher()
-result = asyncio.run(pub.publish(post, status='${STATUS}', commit=False, featured_image_path=${IMAGE_PATH_OR_NONE}))
+result = asyncio.run(pub.publish(post, status='${STATUS}', commit=False, featured_image_path=${IMAGE_PATH_OR_NONE}, news_products=${NEWS_PRODUCTS_OR_DEFAULT}))
 print(f'書き出し完了: {result.url}')
 "
 ```
 
 同じslugの記事が既にある場合はエラーで停止する。意図的な差し替えなら
 `overwrite=True` を渡す。
+
+`status='publish'` のときは、**トップのお知らせ**（`src/content/news/{YYYY-MM}-{type}-{slug}.md`）も
+一緒に書き出す。題名は「記事「…」を公開しました」（**題名には「。」を付けない**）、要約と本文の文は「。」で終え、
+本文に記事へのリンク `(/blog/{type}/{slug}/)` を置く。製品のタグは `news_products=[...]`（既定 `['aidotters']`）。
+同じ名前のお知らせが既にあれば書き換えない（手で直した文面を残す）。
+サイトは 2026-12-07 以降の記事がどのお知らせからもリンクされていないとビルドを落とす（`news-guard`）。
 
 ### ステップ3: ビルド検証
 
@@ -90,7 +97,8 @@ cd "$(uv run python -c 'from src.publishers.static_site import StaticSitePublish
 ```
 
 - 成功: 記事数のログ（`記事 N 本を検証`）に、いま追加した1本が反映されているか確認する
-- 失敗: **コミットせずに** 書き出したファイルを削除し、エラー内容をユーザーに報告する
+- 失敗: **コミットせずに** 書き出したファイル（記事・画像・お知らせ）を削除し、エラー内容をユーザーに報告する
+- 書き出したお知らせの文面をユーザーに見せる。直したいと言われたらファイルを直接直す（ステップ4は上書きしない）
 
 ### ステップ4: コミット
 
@@ -106,7 +114,7 @@ from src.publishers.static_site import StaticSitePublisher
 gen = BlogPostGenerator()
 post = asyncio.run(gen.load_draft(Path('${DRAFT_PATH}')))
 pub = StaticSitePublisher()
-result = asyncio.run(pub.publish(post, status='${STATUS}', overwrite=True, featured_image_path=${IMAGE_PATH_OR_NONE}))
+result = asyncio.run(pub.publish(post, status='${STATUS}', overwrite=True, featured_image_path=${IMAGE_PATH_OR_NONE}, news_products=${NEWS_PRODUCTS_OR_DEFAULT}))
 print(f'コミット完了: {result.url}')
 "
 ```
@@ -152,3 +160,4 @@ print(f'コミット完了: {result.url}')
   公開時は意図したブランチにいることを確認する
 - frontmatter の形は `src/publishers/static_site.py` とサイト側の
   `src/content.config.ts` が対になっている。片方だけ変えるとビルドが落ちる
+- お知らせの書き方と出す時機の正は aidotters-company-agent の `docs/runbook/announcements.md`
