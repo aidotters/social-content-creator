@@ -37,7 +37,8 @@ cp .env.example .env
 |--------|------|-----------|
 | `weekly-ai-news` | 週刊AIニュースハイライト | 3,000〜5,000字 |
 | `paper-review` | 論文解説 | 5,000〜8,000字 |
-| `project-intro` | GitHubプロジェクト紹介 | 3,000〜5,000字 |
+| `project-intro` | GitHubプロジェクト紹介・開発の過程や設計の話 | 3,000〜5,000字 |
+| `product-intro` | 自社プロダクトの公開・新機能・使い方の案内 | 2,000〜5,000字 |
 | `tool-tips` | ツール・Tips紹介 | 3,000〜5,000字 |
 | `market-analysis` | AI×株式投資・企業分析 | 3,000〜8,000字 |
 | `ml-practice` | AI×データ分析・ML開発 | 3,000〜8,000字 |

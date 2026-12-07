@@ -30,11 +30,12 @@ class TestGetTemplate:
         assert template.min_words == 15000
 
     def test_all_content_types_have_templates(self) -> None:
-        """全8タイプのテンプレートが存在する。"""
+        """全9タイプのテンプレートが存在する。"""
         types = [
             "weekly-ai-news",
             "paper-review",
             "project-intro",
+            "product-intro",
             "tool-tips",
             "market-analysis",
             "ml-practice",
@@ -65,9 +66,9 @@ class TestListTemplates:
     """list_templatesのテスト。"""
 
     def test_returns_all_templates(self) -> None:
-        """全8テンプレートが返される。"""
+        """全9テンプレートが返される。"""
         templates = list_templates()
-        assert len(templates) == 8
+        assert len(templates) == 9
 
     def test_all_have_unique_types(self) -> None:
         """全テンプレートのタイプがユニーク。"""

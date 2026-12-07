@@ -87,6 +87,18 @@ description: 記事の紹介をX（Twitter）に投稿するスキル。docs/pos
 #開発 #プログラミング #OSS
 ```
 
+**product-intro（プロダクト紹介）:**
+```
+📣 {プロダクト名}で{できるようになったこと}
+
+{利用者にとって何が良くなるかを1文で}
+
+使い方はこちら👇
+{wordpress_url}
+
+#AI #新機能
+```
+
 **汎用テンプレート（その他のcontent_type）:**
 ```
 📝 新しい記事を公開しました
@@ -117,6 +129,7 @@ description: 記事の紹介をX（Twitter）に投稿するスキル。docs/pos
    - weekly-ai-news: `#AI #AIニュース`
    - paper-review: `#AI #論文レビュー`
    - project-intro: `#開発 #プログラミング`
+   - product-intro: `#AI #新機能`
    - tool-tips: `#開発ツール #Tips`
    - market-analysis: `#AI #市場分析`
    - ml-practice: `#機械学習 #実践`

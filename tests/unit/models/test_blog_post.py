@@ -58,11 +58,12 @@ class TestBlogPost:
             )
 
     def test_all_content_types_are_valid(self) -> None:
-        """8種類すべてのcontent_typeが有効。"""
+        """9種類すべてのcontent_typeが有効。"""
         types = [
             "weekly-ai-news",
             "paper-review",
             "project-intro",
+            "product-intro",
             "tool-tips",
             "market-analysis",
             "ml-practice",

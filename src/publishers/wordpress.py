@@ -17,6 +17,7 @@ _CONTENT_TYPE_PREFIXES: dict[ContentType, str] = {
     "paper-review": "【論文解説】",
     "weekly-ai-news": "【週刊AIニュース】",
     "project-intro": "【プロジェクト紹介】",
+    "product-intro": "【プロダクト紹介】",
     "tool-tips": "【ツール紹介】",
     "market-analysis": "【市場分析】",
     "ml-practice": "【ML実践】",

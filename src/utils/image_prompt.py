@@ -22,6 +22,10 @@ _CONTENT_TYPE_SUBJECTS: dict[ContentType, str] = {
         "a workshop scene of stacked building blocks and boxes, "
         "shipping crates, plugged-together modules, a rocket and folder icons"
     ),
+    "product-intro": (
+        "a product showcase scene of a large browser window and app screens, "
+        "a launch rocket, gift box, star badges and a sparkling new-feature tag"
+    ),
     "tool-tips": (
         "a developer desk scene of a laptop, wrench and screwdriver, gears, "
         "checklists, sticky notes and stacked window panels"
@@ -61,6 +65,10 @@ _CONTENT_TYPE_STYLES: dict[ContentType, str] = {
     "project-intro": (
         "objects stacked and connected into one structure at the centre, "
         "a sense of assembly and construction"
+    ),
+    "product-intro": (
+        "one finished product screen presented at the centre like on a stage, "
+        "a few supporting icons around it, polished and welcoming"
     ),
     "tool-tips": (
         "objects arranged around a central workspace, "
@@ -160,6 +168,10 @@ _CONTENT_TYPE_FRAMES: dict[ContentType, tuple[str, str]] = {
     "project-intro": (
         "an overhead rail with evenly spaced hooks, each carrying a hanging part",
         "a conveyor belt with a row of evenly spaced rollers",
+    ),
+    "product-intro": (
+        "a row of evenly spaced spotlights hanging from an overhead truss",
+        "a display stage edge with evenly spaced small pedestals along its front",
     ),
     "tool-tips": (
         "a pegboard strip with evenly spaced holes and small hooks",
