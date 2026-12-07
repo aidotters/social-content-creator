@@ -10,6 +10,7 @@ frontmatter はサイト側の zod スキーマ（src/content.config.ts）と対
 import os
 import re
 import subprocess
+from collections.abc import Sequence
 from datetime import timedelta, timezone
 from pathlib import Path
 
@@ -20,6 +21,12 @@ from src.errors import StaticSitePublishError
 from src.models.blog_post import BlogPost, PublishResult
 
 _CONTENT_DIR = Path("src/content/blog")
+
+# 記事を公開したら、同じコミットでお知らせ（/news/）も足す（2026-12-07 から）。
+# サイトのトップに最新4件が出るため。サイト側の news-guard が、お知らせから
+# リンクされていない新しい記事をビルドで落とす。キーはサイトの news スキーマと揃える。
+_NEWS_DIR = Path("src/content/news")
+_NEWS_PRODUCTS_DEFAULT = ("aidotters",)
 
 # アイキャッチはサイト側で image() スキーマに通すため、記事Markdownと同じ
 # ディレクトリに置いて相対パスで参照する。詳細はサイトの CLAUDE.md を参照。
@@ -134,6 +141,7 @@ class StaticSitePublisher:
         push: bool = False,
         overwrite: bool = False,
         featured_image_path: Path | str | None = None,
+        news_products: Sequence[str] = _NEWS_PRODUCTS_DEFAULT,
         **kwargs: object,
     ) -> PublishResult:
         """記事を静的サイトのリポジトリへ書き出す。
@@ -149,6 +157,8 @@ class StaticSitePublisher:
                 記事Markdownの隣に置き、frontmatter の `image` に相対パスを書く。
                 未指定でも既に置かれている画像があればその参照を残す（上書き publish で
                 画像だけが黙って消えるのを防ぐ）
+            news_products: 公開のときに書き出すお知らせの対象（サイトの NEWS_PRODUCTS の値）。
+                製品の紹介記事なら製品も足す（例: ("econ", "aidotters")）
             **kwargs: 未使用
 
         Returns:
@@ -187,11 +197,57 @@ class StaticSitePublisher:
             raise StaticSitePublishError(f"ファイル書き出しに失敗しました: {exc}") from exc
 
         url = f"/blog/{post.content_type}/{self.resolve_slug(post)}/"
+        news_file: Path | None = None
+        if status == "publish":
+            news_file = self.write_news(post, url, news_products)
         if commit:
-            self._commit(path, post, image_file)
+            self._commit(path, post, image_file, news_file)
             if push:
                 self._push()
         return PublishResult(success=True, url=url)
+
+    def news_path(self, post: BlogPost) -> Path:
+        """記事のお知らせの置き場。`{公開月}-{type}-{slug}.md`。"""
+        month = self._published_date(post)[:7]
+        return self._repo / _NEWS_DIR / f"{month}-{post.content_type}-{self.resolve_slug(post)}.md"
+
+    def _published_date(self, post: BlogPost) -> str:
+        return (post.published_at or post.created_at).astimezone(_JST).strftime("%Y-%m-%d")
+
+    def build_news(self, post: BlogPost, url: str, products: Sequence[str]) -> str:
+        """記事を知らせるお知らせの Markdown を組み立てる。
+
+        題名は文末に「。」を付けない（題名なので）。summary と本文は文章なので「。」で終える。
+        """
+        if not products:
+            raise StaticSitePublishError("お知らせの対象（news_products）が空です")
+        title = f"記事「{post.title}」を公開しました"
+        summary = f"ブログに記事「{post.title}」を公開しました。"
+        lead = post.subtitle.strip() if post.subtitle else ""
+        if lead and not lead.endswith(("。", "！", "？")):
+            lead += "。"
+        body = f"{lead}\n\n" if lead else ""
+        body += f"- [記事を読む]({url})\n"
+        return (
+            "---\n"
+            f"title: {_quote(title)}\n"
+            f"date: {self._published_date(post)}\n"
+            f"products: [{', '.join(products)}]\n"
+            f"summary: {_quote(summary)}\n"
+            "---\n\n" + body
+        )
+
+    def write_news(self, post: BlogPost, url: str, products: Sequence[str]) -> Path:
+        """お知らせを書き出す。既にあれば手で直した文面を残すため書き換えない。"""
+        path = self.news_path(post)
+        if path.exists():
+            return path
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(self.build_news(post, url, products), encoding="utf-8")
+        except OSError as exc:
+            raise StaticSitePublishError(f"お知らせの書き出しに失敗しました: {exc}") from exc
+        return path
 
     def _push(self) -> None:
         try:
@@ -207,12 +263,20 @@ class StaticSitePublisher:
                 f"git push に失敗しました（commit は完了しています）: {exc.stderr or exc.stdout}"
             ) from exc
 
-    def _commit(self, path: Path, post: BlogPost, image_file: Path | None = None) -> None:
+    def _commit(
+        self,
+        path: Path,
+        post: BlogPost,
+        image_file: Path | None = None,
+        news_file: Path | None = None,
+    ) -> None:
         # アイキャッチを含めないと、frontmatter だけ image を指してファイルが無い
         # 状態がコミットされ、サイトのビルドが落ちる
         targets = [str(path.relative_to(self._repo))]
         if image_file is not None:
             targets.append(str(image_file.relative_to(self._repo)))
+        if news_file is not None:
+            targets.append(str(news_file.relative_to(self._repo)))
         message = f"post: {post.title}\n\nSource: social-content-creator ({post.content_type})"
         try:
             subprocess.run(

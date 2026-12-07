@@ -320,3 +320,79 @@ def test_attach_image_missing_file_raises(
 ) -> None:
     with pytest.raises(StaticSitePublishError):
         publisher.attach_image(weekly_post, tmp_path / "存在しない.png")
+
+
+NEWS_WEEKLY = "src/content/news/2026-08-weekly-ai-news-2026-08-02.md"
+
+
+async def test_publish_writes_news_entry(
+    publisher: StaticSitePublisher, weekly_post: BlogPost, site_repo: Path
+) -> None:
+    """公開すると、トップのお知らせ用の項目も同じコミットに入る。"""
+    await publisher.publish(weekly_post, status="publish")
+
+    text = (site_repo / NEWS_WEEKLY).read_text(encoding="utf-8")
+    assert f"title: '記事「{weekly_post.title}」を公開しました'" in text
+    assert "date: 2026-08-02" in text
+    assert "products: [aidotters]" in text
+    assert "(/blog/weekly-ai-news/2026-08-02/)" in text
+    # 題名には「。」を付けない・要約と本文の文は「。」で終える
+    title_line = next(line for line in text.splitlines() if line.startswith("title:"))
+    assert not title_line.rstrip("'").endswith("。")
+    summary_line = next(line for line in text.splitlines() if line.startswith("summary:"))
+    assert summary_line.rstrip("'").endswith("。")
+    assert "今週の動向。" in text
+
+    status = subprocess.run(
+        ["git", "status", "--porcelain"],
+        cwd=site_repo,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert status.stdout == ""
+
+
+async def test_publish_draft_writes_no_news(
+    publisher: StaticSitePublisher, weekly_post: BlogPost, site_repo: Path
+) -> None:
+    await publisher.publish(weekly_post, status="draft")
+    assert not (site_repo / NEWS_WEEKLY).exists()
+
+
+async def test_publish_news_products_override(
+    publisher: StaticSitePublisher, paper_post: BlogPost, site_repo: Path
+) -> None:
+    await publisher.publish(paper_post, status="publish", news_products=["econ", "aidotters"])
+
+    text = (site_repo / "src/content/news/2026-04-paper-review-skillclaw.md").read_text(
+        encoding="utf-8"
+    )
+    assert "products: [econ, aidotters]" in text
+    assert "date: 2026-04-11" in text
+
+
+async def test_publish_keeps_existing_news(
+    publisher: StaticSitePublisher, weekly_post: BlogPost, site_repo: Path
+) -> None:
+    """手で直したお知らせは、記事を上書き publish しても書き換えない。"""
+    path = site_repo / NEWS_WEEKLY
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("手で直した中身\n", encoding="utf-8")
+
+    await publisher.publish(weekly_post, status="publish")
+    assert path.read_text(encoding="utf-8") == "手で直した中身\n"
+
+
+def test_build_news_rejects_empty_products(
+    publisher: StaticSitePublisher, weekly_post: BlogPost
+) -> None:
+    with pytest.raises(StaticSitePublishError):
+        publisher.build_news(weekly_post, "/blog/weekly-ai-news/2026-08-02/", [])
+
+
+def test_news_date_uses_jst(publisher: StaticSitePublisher, paper_post: BlogPost) -> None:
+    """UTC の 15 時以降は日本時間で翌日になる。"""
+    paper_post.created_at = datetime(2026, 4, 11, 16, 0, tzinfo=UTC)
+    text = publisher.build_news(paper_post, "/blog/paper-review/skillclaw/", ["aidotters"])
+    assert "date: 2026-04-12" in text
